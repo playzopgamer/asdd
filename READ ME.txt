@@ -1,0 +1,170 @@
+Thank you for purchasing the auto suspension addon!
+In this file you will find all the steps you need to do to get the addon in your panel and make it work!
+
+A few things to know before you start editing:
+
+(new line) 			means that the following code is one line lower!
+Please insert this under ... 	means that you put the code 2 lines lower UNDER the code that is in place of the ...
+Please insert this above ...	means that you put the code 2 lines lower ABOVE the code that is in place of the ...
+Replace ... 			means you have to REPLACE the code that is in place of the ... with the code 2 lines lower
+
+
+if you follow these steps and take a good look at what to do, everything will go well and work!
+
+
+Are you stuck? Please create a support ticket in my Discord: https://discord.com/invite/DKjfE2tnhH
+
+
+resources/views/admin/servers/new.blade.php
+Please insert this under <p class="small text-muted no-margin">Email address of the Server Owner.</p> (new line) </div>
+
+<div class="form-group">
+	<label for="exp_date">Expiration date</label>
+	<input type="date" class="form-control" id="expiration" name="exp_date" value="{{ old('exp_date') }}" placeholder="Expiration Date">
+	<p class="small text-muted no-margin">The expiration date of this server. (Leave blank to keep the server from expiring)</p>
+</div>
+
+
+
+resources/views/admin/servers/view/details.blade.php
+Please isert this under <p class="text-muted small">Character limits: <code>a-zA-Z0-9_-</code> and <code>[Space]</code>.</p> (new line) </div>
+
+<div class="form-group">
+    <label for="exp_date" class="control-label">Expiration date</label>
+    <input type="date" name="exp_date" value="{{ old('exp_date', $server->exp_date) }}" class="form-control" />
+    <p class="text-muted small">The expiration date of this server. (Leave blank to keep the server from expiring)</p>
+</div>
+
+
+
+app/Services/Servers/DetailsModificationService.php
+Please insert this under 'description' => Arr::get($data, 'description') ?? '',
+
+'exp_date' => Arr::get($data, 'exp_date') ?? null,
+
+
+
+app/Http/Controllers/Admin/ServersController.php
+Please insert this under 'owner_id', 'external_id', 'name', 'description',
+
+'exp_date',
+
+
+
+app/Console/Kernel.php
+Please insert this above use Ramsey\Uuid\Uuid;
+
+use Pterodactyl\Models\Server;
+
+
+
+app/Console/Kernel.php
+Please insert this under $schedule->command(CleanServiceBackupFilesCommand::class)->daily();
+
+$schedule->call(function () {
+    $servers = Server::where('exp_date', '<', now())->get();
+    $suspensionService = \App::make('Pterodactyl\Services\Servers\SuspensionService');
+    foreach ($servers as $server) {
+        if($server->status != 'suspended') {
+            if($server->status != 'installing') {
+                if($server->exp_date != '0000-00-00') {
+                    $suspensionService->toggle($server, 'suspend');
+                }
+            }
+        }
+    }
+})->dailyAt('00:05');
+
+
+app/Models/Server.php
+Please Insert this under 'backup_limit' => 'present|nullable|integer|min:0',
+
+'exp_date' => 'sometimes|nullable|date',
+
+
+
+app/Services/Servers/ServerCreationService.php
+Please insert under 'backup_limit' => Arr::get($data, 'backup_limit') ?? 0,
+
+'exp_date' => Arr::get($data, 'exp_date') ?? null,
+
+
+
+app/Transformers/Api/Client/ServerTransformer.php
+Please insert this under 'name' => $server->name,
+
+'exp_date' => $server->exp_date,
+
+
+
+resources/scripts/api/server/getServer.ts
+Please insert this under name: string;
+
+exp_date: Date | null;
+
+
+
+resources/scripts/api/server/getServer.ts
+Please insert this under name: data.name,
+
+exp_date: data.exp_date,
+
+
+
+resources/scripts/components/server/console/ServerDetailsBlock.tsx
+Please replace
+
+import {
+    faClock,
+    faCloudDownloadAlt,
+    faCloudUploadAlt,
+    faHdd,
+    faMemory,
+    faMicrochip,
+    faWifi,
+} from '@fortawesome/free-solid-svg-icons';
+
+with:
+
+import {
+    faClock,
+    faCloudDownloadAlt,
+    faCloudUploadAlt,
+    faHdd,
+    faMemory,
+    faMicrochip,
+    faWifi,
+    faCalendarDay,
+} from '@fortawesome/free-solid-svg-icons';
+
+
+
+resources/scripts/components/server/console/ServerDetailsBlock.tsx
+Please insert this under const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
+
+let exp_date: string | Date | null = ServerContext.useStoreState((state) => state.server.data!.exp_date);
+if (!exp_date) exp_date = '-/-/-';
+
+
+
+
+resources/scripts/components/server/console/ServerDetailsBlock.tsx
+Please insert this above <StatBlock icon={faMicrochip} title={'CPU Load'} color={getBackgroundColor(stats.cpu, limits.cpu)}>
+
+<StatBlock icon={faCalendarDay} title={'Expiration Date'}>
+    {exp_date}
+</StatBlock>
+
+
+
+When you have done everything, you need to merge the database folder that is in the ZIP file with your current database folder (in the /var/www/pterodactyl directory)
+YOU CAN JUST DRAG THE DATABASE FOLDER IN THE ZIP FILE TO THE /var/www/pterodactyl DIRECTORY!
+Do this before executing the commands below ^^
+
+
+After done all above use this SSH commands in the /var/www/pterodactyl folder
+
+
+If you haven't installed yarn already make sure you install it by following: https://pterodactyl.io/community/customization/panel.html
+- yarn run build:production
+- php artisan view:clear && php artisan cache:clear && php artisan route:clear && php artisan migrate --force && chown -R www-data:www-data *

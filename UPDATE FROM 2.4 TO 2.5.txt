@@ -1,0 +1,35 @@
+/var/www/pterodactyl/app/Console/Kernel.php
+Replace
+
+$schedule->call(function () {
+    $servers = Servers::where('suspended', false)->where('exp_date', '<', now())->get();
+    $suspensionService = \App::make('Pterodactyl\Services\Servers\SuspensionService');
+    foreach ($servers as $server) {
+        if($server->exp_date != '0000-00-00') {
+            if ($server->installed === 1) {
+                $suspensionService->toggle($server, 'suspend');
+            }
+        }
+    }
+})->dailyAt('00:05');
+
+
+with
+
+
+$schedule->call(function () {
+    $servers = Servers::where('exp_date', '<', now())->get();
+    $suspensionService = \App::make('Pterodactyl\Services\Servers\SuspensionService');
+    foreach ($servers as $server) {
+        if($server->status != 'suspended') {
+            if($server->status != 'installing') {
+                if($server->exp_date != '0000-00-00') {
+                    $suspensionService->toggle($server, 'suspend');
+                }
+            }
+        }
+    }
+})->dailyAt('00:05');
+
+
+

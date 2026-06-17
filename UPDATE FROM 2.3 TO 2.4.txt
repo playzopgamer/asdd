@@ -1,0 +1,11 @@
+/var/www/pterodactyl/resources/scripts/components/server/ServerDetailsBlock.tsx
+Replace const exp_date = ServerContext.useStoreState(state => state.server.data!.exp_date);
+
+let exp_date: string | Date = ServerContext.useStoreState(state => state.server.data!.exp_date);
+if(exp_date.toString().startsWith('0000-00-00')) { exp_date = '-/-/-'; };
+
+
+After done all above use this SSH commands in the /var/www/pterodactyl folder
+
+If you haven't installed yarn already make sure you install it by following: https://pterodactyl.io/community/customization/panel.html
+- yarn run build:production
